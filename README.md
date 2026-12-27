@@ -28,17 +28,21 @@ Python, FastAPI, SQLite, the MCP Python SDK, React and Vite. Groq handles model-
 
 
 ### Cart
-![Cart](screenshots/04-cart.png)
+<img width="233" height="436" alt="image" src="https://github.com/user-attachments/assets/f638feb4-2a71-4773-8a7d-59e5aacc997d" />
+
 
 ### Checkout Preview
-![Checkout Preview](screenshots/05-checkout-preview.png)
+<img width="959" height="435" alt="image" src="https://github.com/user-attachments/assets/ad5b0a53-1fe6-4638-9aa8-33f2cd82df96" />
+
 
 ### Order Confirmation
+Shows successful placement of a simulated order after the user reviews and confirms the checkout preview.
 <img width="958" height="437" alt="twiggyss1" src="https://github.com/user-attachments/assets/d377d3e8-d2de-4dd8-baf1-fa5ce3280915" />
 
 
 ### Order Tracking
-![Order Tracking](screenshots/07-order-tracking.png)
+<img width="959" height="440" alt="image" src="https://github.com/user-attachments/assets/244266e6-c9d3-40d9-97a3-4fe22fe4e48e" />
+
 
 ## Local setup
 
