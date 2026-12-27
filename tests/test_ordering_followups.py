@@ -67,9 +67,7 @@ def test_exact_match_is_previewed_without_placement():
     assert "confirm or cancel" in result["response"]
 
 
-def test_simulated_status_is_persisted_and_returned_by_tracking(tmp_path, monkeypatch):
-    monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "timeline.db")
-    database.initialize_database()
+def test_simulated_status_is_persisted_and_returned_by_tracking(pg_database):
     database.save_profile({"user_id": "synthetic"})
     created = datetime.now(timezone.utc) - timedelta(seconds=121)
     order = {"order_id": "ORD-SYNTHETIC", "user_id": "synthetic",

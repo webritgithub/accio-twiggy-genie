@@ -10,13 +10,10 @@ from agent.grounded import grounded_reply
 
 
 @pytest.fixture
-def new_user(tmp_path, monkeypatch):
+def new_user(pg_database, monkeypatch):
     from datetime import time
     from commerce_api import main
     monkeypatch.setattr(main, "get_current_time", lambda: time(13))
-    monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "discovery.db")
-    database.initialize_database()
-    initialize_auth_tables()
     with TestClient(app) as client:
         credentials = {"user_id": "discovery-fixture", "password": "TestPassword123!"}
         assert client.post("/auth/register", json=credentials).status_code == 200

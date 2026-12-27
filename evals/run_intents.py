@@ -13,7 +13,6 @@ from pathlib import Path
 import re
 import socket
 import sys
-import tempfile
 import threading
 import time
 
@@ -82,13 +81,9 @@ def main():
     logging.disable(logging.CRITICAL)
     results = []
     fallback_attempts = 0
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+    from commerce_api.testing import isolated_database
+    with isolated_database(os.environ.get("TEST_DATABASE_URL")):
         with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
-            from commerce_api import database
-            database.DATABASE_PATH = Path(tmp) / "eval.db"
-            database.initialize_database()
-            from commerce_api.auth_service import initialize_auth_tables
-            initialize_auth_tables()
             from commerce_api.main import app, dishes
             import agent.genie as genie
             genie.validate_configuration = lambda: None

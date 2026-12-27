@@ -4,9 +4,6 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 : "$PORT"
 
-# Restore the versioned catalogue into the mounted data directory.
-cp .catalogue-seed/*.json data/
-
 # Both processes run in this web service.
 export COMMERCE_API_URL="http://127.0.0.1:$PORT"
 export MCP_URL="http://127.0.0.1:8001/mcp"

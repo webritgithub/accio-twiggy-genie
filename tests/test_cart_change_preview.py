@@ -11,10 +11,7 @@ from agent.grounded import grounded_reply
 
 
 @pytest.fixture
-def client_and_headers(tmp_path, monkeypatch):
-    monkeypatch.setattr(database, "DATABASE_PATH", tmp_path / "cart-test.db")
-    database.initialize_database()
-    initialize_auth_tables()
+def client_and_headers(pg_database):
     with TestClient(app) as client:
         credentials = {"user_id": "preview-test", "password": "TestPassword123!"}
         assert client.post("/auth/register", json=credentials).status_code == 200
@@ -108,3 +105,11 @@ def test_genie_reports_budget_preview():
                                          [], [], extract))
     assert "1184" in result["response"]
     assert "Update your profile budget" in result["response"]
+
+def test_quantity_preview_shows_updated_total(client_and_headers):
+    client, headers, _ = client_and_headers
+    response = preview(client, headers, quantity=2)
+    assert response.status_code == 200
+    proposed = response.json()["proposed_cart"]
+    assert proposed["items"][0]["quantity"] == 2
+    assert proposed["total"] == 1184

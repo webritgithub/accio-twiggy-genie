@@ -2,7 +2,7 @@
 import hashlib
 import hmac
 import secrets
-import sqlite3
+import psycopg
 
 from datetime import datetime, timedelta, timezone
 
@@ -10,7 +10,7 @@ from commerce_api.config import (
     AUTH_TOKEN_SECRET,
     ACCESS_TOKEN_EXPIRE_HOURS,
 )
-from commerce_api.database import get_connection
+from commerce_api.database import get_connection, initialize_database
 
 
 # ==========================================
@@ -18,35 +18,8 @@ from commerce_api.database import get_connection
 # ==========================================
 
 def initialize_auth_tables():
-    """Create authentication tables."""
-
-    with get_connection() as connection:
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS auth_users (
-                user_id TEXT PRIMARY KEY,
-                password_hash TEXT NOT NULL,
-                password_salt TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS auth_tokens (
-                token_hash TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                expires_at TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                FOREIGN KEY (user_id)
-                    REFERENCES auth_users(user_id)
-                    ON DELETE CASCADE
-            )
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_auth_tokens_user
-            ON auth_tokens(user_id)
-        """)
+    """Compatibility entry point for the shared PostgreSQL schema."""
+    initialize_database()
 
 
 # ==========================================
@@ -132,14 +105,14 @@ def register_user(
                     password_hash,
                     password_salt
                 )
-                VALUES (?, ?, ?)
+                VALUES (%s, %s, %s)
             """, (
                 user_id.strip(),
                 password_hash,
                 salt
             ))
 
-    except sqlite3.IntegrityError as exc:
+    except psycopg.IntegrityError as exc:
         raise ValueError(
             "An account with this user ID already exists."
         ) from exc
@@ -168,7 +141,7 @@ def login_user(
                 password_hash,
                 password_salt
             FROM auth_users
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
     if row is None:
@@ -199,7 +172,7 @@ def login_user(
                 user_id,
                 expires_at
             )
-            VALUES (?, ?, ?)
+            VALUES (%s, %s, %s)
         """, (
             token_hash,
             user_id,
@@ -234,7 +207,7 @@ def get_user_from_token(token: str):
                 user_id,
                 expires_at
             FROM auth_tokens
-            WHERE token_hash = ?
+            WHERE token_hash = %s
         """, (token_hash,)).fetchone()
 
     if row is None:
@@ -271,11 +244,7 @@ def revoke_token(token: str) -> bool:
 
         cursor = connection.execute("""
             DELETE FROM auth_tokens
-            WHERE token_hash = ?
+            WHERE token_hash = %s
         """, (token_hash,))
 
     return cursor.rowcount > 0
-
-
-# Initialize authentication tables.
-initialize_auth_tables()

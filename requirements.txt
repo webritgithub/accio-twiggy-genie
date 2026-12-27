@@ -6,3 +6,4 @@ pytest
 tzdata
 httpx
 mcp[cli]<2
+psycopg[binary,pool]>=3.2,<4

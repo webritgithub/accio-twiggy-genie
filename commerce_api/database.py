@@ -1,6 +1,15 @@
 
 import json
-import sqlite3
+from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import wraps
+from threading import Lock
+
+import psycopg
+from psycopg.rows import dict_row
+from psycopg_pool import ConnectionPool
+
+from commerce_api.config import DATABASE_URL
 import uuid
 
 from pathlib import Path
@@ -15,200 +24,90 @@ from datetime import datetime, timezone, timedelta
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DATA_DIR = PROJECT_ROOT / "data"
 
-DATA_DIR.mkdir(parents=True, exist_ok=True)
-
-DATABASE_PATH = DATA_DIR / "twiggy.db"
 
 
 # ==========================================
 # DATABASE CONNECTION
 # ==========================================
 
+_pool = None
+_pool_lock = Lock()
+_current_connection = ContextVar("twiggy_connection", default=None)
+
+
+def get_pool():
+    """Open the process-local pool lazily; importing modules never connects."""
+    global _pool
+    with _pool_lock:
+        if _pool is None:
+            if not DATABASE_URL:
+                raise RuntimeError("DATABASE_URL is required.")
+            pool = ConnectionPool(
+                conninfo=DATABASE_URL,
+                min_size=1,
+                max_size=5,
+                kwargs={"row_factory": dict_row},
+                open=False,
+            )
+            try:
+                pool.open(wait=True, timeout=20)
+            except Exception:
+                pool.close()
+                raise RuntimeError("Could not open the PostgreSQL pool.") from None
+            _pool = pool
+        return _pool
+
+
+def close_pool():
+    global _pool
+    with _pool_lock:
+        if _pool is not None:
+            _pool.close()
+            _pool = None
+
+
+@contextmanager
 def get_connection():
-    """
-    Create a SQLite connection.
-
-    Row factory allows columns to be accessed
-    using their names.
-    """
-
-    connection = sqlite3.connect(
-        DATABASE_PATH,
-        timeout=10
-    )
-
-    connection.row_factory = sqlite3.Row
-
-    connection.execute("PRAGMA foreign_keys = ON")
-    connection.execute("PRAGMA journal_mode = WAL")
-
-    return connection
+    """Commit on success and roll back on failure, returning connections to the pool."""
+    existing = _current_connection.get()
+    if existing is not None:
+        yield existing
+    else:
+        with get_pool().connection() as connection:
+            yield connection
 
 
-# ==========================================
-# DATABASE INITIALIZATION
-# ==========================================
+@contextmanager
+def user_transaction(user_id):
+    """Serialize a user's read/modify/write operations across API processes."""
+    existing = _current_connection.get()
+    if existing is not None:
+        yield existing
+        return
+    with get_pool().connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
+        token = _current_connection.set(connection)
+        try:
+            yield connection
+        finally:
+            _current_connection.reset(token)
+
+
+def user_transactional(function):
+    """Keep a commerce handler's database operations in one transaction."""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        with user_transaction(kwargs["authenticated_user_id"]):
+            return function(*args, **kwargs)
+    return wrapped
+
 
 def initialize_database():
-    """
-    Create the required tables and indexes.
-
-    Existing records are preserved when the
-    application restarts.
-    """
-
+    """Apply the initial schema once per database, without import-time writes."""
+    schema = (Path(__file__).parent / "sql" / "001_initial.sql").read_text(encoding="utf-8")
     with get_connection() as connection:
-
-        # ======================================
-        # USER PROFILES
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS profiles (
-                user_id TEXT PRIMARY KEY,
-                data TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        # ======================================
-        # CARTS
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS carts (
-                user_id TEXT PRIMARY KEY,
-                data TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-                updated_at TEXT DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-
-        # ======================================
-        # CONVERSATIONS
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS conversations (
-                conversation_id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                title TEXT NOT NULL DEFAULT 'New chat',
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL,
-
-                FOREIGN KEY (user_id)
-                    REFERENCES profiles(user_id)
-                    ON DELETE CASCADE
-            )
-        """)
-
-        # ======================================
-        # CONVERSATION MESSAGES
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS messages (
-                message_id TEXT PRIMARY KEY,
-                conversation_id TEXT NOT NULL,
-                role TEXT NOT NULL,
-                content TEXT,
-                tool_calls TEXT,
-                created_at TEXT NOT NULL,
-
-                FOREIGN KEY (conversation_id)
-                    REFERENCES conversations(conversation_id)
-                    ON DELETE CASCADE
-            )
-        """)
-
-        # ======================================
-        # ORDER PREVIEWS
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS previews (
-                preview_id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                status TEXT NOT NULL,
-                data TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
-                FOREIGN KEY (user_id)
-                    REFERENCES profiles(user_id)
-            )
-        """)
-
-        # ======================================
-        # ORDERS
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS orders (
-                order_id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                preview_id TEXT NOT NULL,
-                status TEXT NOT NULL,
-                data TEXT NOT NULL,
-                created_at TEXT DEFAULT CURRENT_TIMESTAMP,
-
-                FOREIGN KEY (user_id)
-                    REFERENCES profiles(user_id)
-            )
-        """)
-
-        # ======================================
-        # CART CHANGE PREVIEWS
-        # ======================================
-
-        connection.execute("""
-            CREATE TABLE IF NOT EXISTS cart_change_previews (
-                preview_id TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL,
-                status TEXT NOT NULL,
-                data TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                expires_at TEXT NOT NULL,
-
-                FOREIGN KEY (user_id)
-                    REFERENCES profiles(user_id)
-            )
-        """)
-
-        # ======================================
-        # INDEXES
-        # ======================================
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_previews_user
-            ON previews(user_id)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_orders_user
-            ON orders(user_id)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_cart_change_previews_user
-            ON cart_change_previews(user_id)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_conversations_user
-            ON conversations(user_id, updated_at DESC)
-        """)
-
-        connection.execute("""
-            CREATE INDEX IF NOT EXISTS idx_messages_conversation
-            ON messages(conversation_id, created_at)
-        """)
-
-        # One preview can produce only one order.
-        connection.execute("""
-            CREATE UNIQUE INDEX IF NOT EXISTS idx_orders_preview_id
-            ON orders(preview_id)
-        """)
+        connection.execute("SELECT pg_advisory_xact_lock(2147483647, 12345)")
+        connection.execute(schema, prepare=False)
 
 
 # ==========================================
@@ -253,15 +152,16 @@ def save_profile(profile: dict) -> dict:
     user_id = profile["user_id"]
 
     with get_connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         connection.execute("""
             INSERT INTO profiles (user_id, data)
-            VALUES (?, ?)
+            VALUES (%s, %s)
 
             ON CONFLICT(user_id)
             DO UPDATE SET
                 data = excluded.data,
-                updated_at = CURRENT_TIMESTAMP
+                updated_at = (timezone('UTC', CURRENT_TIMESTAMP)::text)
         """, (
             user_id,
             serialize(profile)
@@ -278,7 +178,7 @@ def get_profile(user_id: str) -> Optional[dict]:
         row = connection.execute("""
             SELECT data
             FROM profiles
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
     return deserialize(row["data"]) if row else None
@@ -294,15 +194,16 @@ def save_cart(cart: dict) -> dict:
     user_id = cart["user_id"]
 
     with get_connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         connection.execute("""
             INSERT INTO carts (user_id, data)
-            VALUES (?, ?)
+            VALUES (%s, %s)
 
             ON CONFLICT(user_id)
             DO UPDATE SET
                 data = excluded.data,
-                updated_at = CURRENT_TIMESTAMP
+                updated_at = (timezone('UTC', CURRENT_TIMESTAMP)::text)
         """, (
             user_id,
             serialize(cart)
@@ -319,7 +220,7 @@ def get_cart(user_id: str) -> Optional[dict]:
         row = connection.execute("""
             SELECT data
             FROM carts
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
     return deserialize(row["data"]) if row else None
@@ -358,7 +259,7 @@ def create_conversation(
         profile = connection.execute("""
             SELECT user_id
             FROM profiles
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
         if profile is None:
@@ -372,7 +273,7 @@ def create_conversation(
                 created_at,
                 updated_at
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s)
         """, (
             conversation_id,
             user_id,
@@ -403,8 +304,8 @@ def get_conversation(
                 created_at,
                 updated_at
             FROM conversations
-            WHERE conversation_id = ?
-              AND user_id = ?
+            WHERE conversation_id = %s
+              AND user_id = %s
         """, (
             conversation_id,
             user_id
@@ -430,7 +331,7 @@ def get_user_conversations(user_id: str) -> list:
                 created_at,
                 updated_at
             FROM conversations
-            WHERE user_id = ?
+            WHERE user_id = %s
             ORDER BY updated_at DESC
         """, (user_id,)).fetchall()
 
@@ -498,8 +399,8 @@ def save_message(
         conversation = connection.execute("""
             SELECT conversation_id, title
             FROM conversations
-            WHERE conversation_id = ?
-              AND user_id = ?
+            WHERE conversation_id = %s
+              AND user_id = %s
         """, (
             conversation_id,
             user_id
@@ -519,7 +420,7 @@ def save_message(
                 tool_calls,
                 created_at
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """, (
             message_id,
             conversation_id,
@@ -538,10 +439,10 @@ def save_message(
 
             connection.execute("""
                 UPDATE conversations
-                SET title = ?,
-                    updated_at = ?
-                WHERE conversation_id = ?
-                  AND user_id = ?
+                SET title = %s,
+                    updated_at = %s
+                WHERE conversation_id = %s
+                  AND user_id = %s
             """, (
                 title,
                 now,
@@ -553,9 +454,9 @@ def save_message(
 
             connection.execute("""
                 UPDATE conversations
-                SET updated_at = ?
-                WHERE conversation_id = ?
-                  AND user_id = ?
+                SET updated_at = %s
+                WHERE conversation_id = %s
+                  AND user_id = %s
             """, (
                 now,
                 conversation_id,
@@ -588,8 +489,8 @@ def get_conversation_messages(
         conversation = connection.execute("""
             SELECT conversation_id
             FROM conversations
-            WHERE conversation_id = ?
-              AND user_id = ?
+            WHERE conversation_id = %s
+              AND user_id = %s
         """, (
             conversation_id,
             user_id
@@ -609,8 +510,8 @@ def get_conversation_messages(
                 tool_calls,
                 created_at
             FROM messages
-            WHERE conversation_id = ?
-            ORDER BY created_at ASC, rowid ASC
+            WHERE conversation_id = %s
+            ORDER BY created_at ASC, sequence_no ASC
         """, (conversation_id,)).fetchall()
 
     result = []
@@ -650,8 +551,8 @@ def delete_conversation(
 
         cursor = connection.execute("""
             DELETE FROM conversations
-            WHERE conversation_id = ?
-              AND user_id = ?
+            WHERE conversation_id = %s
+              AND user_id = %s
         """, (
             conversation_id,
             user_id
@@ -753,6 +654,7 @@ def save_cart_change_preview(preview: dict) -> dict:
     preview["expires_at"] = expires_at
 
     with get_connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (preview["user_id"],))
 
         connection.execute("""
             INSERT INTO cart_change_previews (
@@ -763,7 +665,7 @@ def save_cart_change_preview(preview: dict) -> dict:
                 created_at,
                 expires_at
             )
-            VALUES (?, ?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s, %s)
         """, (
             preview["preview_id"],
             preview["user_id"],
@@ -786,7 +688,7 @@ def get_cart_change_preview(
         row = connection.execute("""
             SELECT data
             FROM cart_change_previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
     return deserialize(row["data"]) if row else None
@@ -813,7 +715,7 @@ def confirm_cart_change_preview(
 
     with get_connection() as connection:
 
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         row = connection.execute("""
             SELECT
@@ -822,7 +724,7 @@ def confirm_cart_change_preview(
                 data,
                 expires_at
             FROM cart_change_previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
         if row is None:
@@ -875,7 +777,7 @@ def confirm_cart_change_preview(
         cart_row = connection.execute("""
             SELECT data
             FROM carts
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
         if cart_row is None:
@@ -913,7 +815,7 @@ def confirm_cart_change_preview(
         # A read-only preview must never authorize an over-budget change.
         if preview.get("operation") in {"set_quantity", "replace"}:
             profile_row = connection.execute(
-                "SELECT data FROM profiles WHERE user_id = ?", (user_id,)
+                "SELECT data FROM profiles WHERE user_id = %s", (user_id,)
             ).fetchone()
             profile = deserialize(profile_row["data"]) if profile_row else {}
             if dishes is not None:
@@ -954,9 +856,9 @@ def confirm_cart_change_preview(
         # Save the proposed cart.
         connection.execute("""
             UPDATE carts
-            SET data = ?,
-                updated_at = CURRENT_TIMESTAMP
-            WHERE user_id = ?
+            SET data = %s,
+                updated_at = (timezone('UTC', CURRENT_TIMESTAMP)::text)
+            WHERE user_id = %s
         """, (
             serialize(updated_cart),
             user_id
@@ -972,9 +874,9 @@ def confirm_cart_change_preview(
         cursor = connection.execute("""
             UPDATE cart_change_previews
             SET status = 'confirmed',
-                data = ?
-            WHERE preview_id = ?
-              AND user_id = ?
+                data = %s
+            WHERE preview_id = %s
+              AND user_id = %s
               AND status = 'awaiting_confirmation'
         """, (
             serialize(preview),
@@ -1006,12 +908,12 @@ def cancel_cart_change_preview(
 
     with get_connection() as connection:
 
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         row = connection.execute("""
             SELECT user_id, status, data
             FROM cart_change_previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
         if row is None:
@@ -1037,9 +939,9 @@ def cancel_cart_change_preview(
         cursor = connection.execute("""
             UPDATE cart_change_previews
             SET status = 'cancelled',
-                data = ?
-            WHERE preview_id = ?
-              AND user_id = ?
+                data = %s
+            WHERE preview_id = %s
+              AND user_id = %s
               AND status = 'awaiting_confirmation'
         """, (
             serialize(preview),
@@ -1072,6 +974,7 @@ def save_preview(preview: dict) -> dict:
     """
 
     with get_connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (preview["user_id"],))
 
         connection.execute("""
             INSERT INTO previews (
@@ -1080,7 +983,7 @@ def save_preview(preview: dict) -> dict:
                 status,
                 data
             )
-            VALUES (?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s)
         """, (
             preview["preview_id"],
             preview["user_id"],
@@ -1099,7 +1002,7 @@ def get_preview(preview_id: str) -> Optional[dict]:
         row = connection.execute("""
             SELECT data
             FROM previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
     return deserialize(row["data"]) if row else None
@@ -1118,12 +1021,12 @@ def confirm_preview(
 
     with get_connection() as connection:
 
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         row = connection.execute("""
             SELECT user_id, status, data
             FROM previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
         if row is None:
@@ -1157,9 +1060,9 @@ def confirm_preview(
 
         cursor = connection.execute("""
             UPDATE previews
-            SET data = ?
-            WHERE preview_id = ?
-              AND user_id = ?
+            SET data = %s
+            WHERE preview_id = %s
+              AND user_id = %s
               AND status = 'awaiting_confirmation'
         """, (
             serialize(preview),
@@ -1197,12 +1100,12 @@ def place_order_atomic(
     with get_connection() as connection:
 
         # Obtain the SQLite write lock before checking.
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
 
         row = connection.execute("""
             SELECT user_id, status, data
             FROM previews
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
         if row is None:
@@ -1235,7 +1138,7 @@ def place_order_atomic(
         existing_order = connection.execute("""
             SELECT order_id
             FROM orders
-            WHERE preview_id = ?
+            WHERE preview_id = %s
         """, (preview_id,)).fetchone()
 
         if existing_order is not None:
@@ -1249,9 +1152,9 @@ def place_order_atomic(
         cursor = connection.execute("""
             UPDATE previews
             SET status = 'placed',
-                data = ?
-            WHERE preview_id = ?
-              AND user_id = ?
+                data = %s
+            WHERE preview_id = %s
+              AND user_id = %s
               AND status = 'awaiting_confirmation'
         """, (
             serialize(preview),
@@ -1273,7 +1176,7 @@ def place_order_atomic(
                 status,
                 data
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s)
         """, (
             order["order_id"],
             user_id,
@@ -1286,7 +1189,7 @@ def place_order_atomic(
         cart_row = connection.execute("""
             SELECT data
             FROM carts
-            WHERE user_id = ?
+            WHERE user_id = %s
         """, (user_id,)).fetchone()
 
         if cart_row is not None:
@@ -1301,9 +1204,9 @@ def place_order_atomic(
 
             connection.execute("""
                 UPDATE carts
-                SET data = ?,
-                    updated_at = CURRENT_TIMESTAMP
-                WHERE user_id = ?
+                SET data = %s,
+                    updated_at = (timezone('UTC', CURRENT_TIMESTAMP)::text)
+                WHERE user_id = %s
             """, (
                 serialize(cart),
                 user_id
@@ -1320,6 +1223,7 @@ def save_order(order: dict) -> dict:
     """Insert or update an order."""
 
     with get_connection() as connection:
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (order["user_id"],))
 
         connection.execute("""
             INSERT INTO orders (
@@ -1329,7 +1233,7 @@ def save_order(order: dict) -> dict:
                 status,
                 data
             )
-            VALUES (?, ?, ?, ?, ?)
+            VALUES (%s, %s, %s, %s, %s)
 
             ON CONFLICT(order_id)
             DO UPDATE SET
@@ -1354,7 +1258,7 @@ def get_order(order_id: str) -> Optional[dict]:
         row = connection.execute("""
             SELECT data
             FROM orders
-            WHERE order_id = ?
+            WHERE order_id = %s
         """, (order_id,)).fetchone()
 
     return deserialize(row["data"]) if row else None
@@ -1368,7 +1272,7 @@ def get_user_orders(user_id: str) -> list:
         rows = connection.execute("""
             SELECT data
             FROM orders
-            WHERE user_id = ?
+            WHERE user_id = %s
             ORDER BY created_at DESC
         """, (user_id,)).fetchall()
 
@@ -1392,24 +1296,22 @@ def check_database_connection() -> bool:
 
         return True
 
-    except sqlite3.Error:
+    except (psycopg.Error, RuntimeError):
         return False
 
 
 # ==========================================
-# INITIALIZE DATABASE
+# SCHEMA INITIALIZATION
 # ==========================================
-
-initialize_database()
 
 
 def update_simulated_order(order_id: str, user_id: str, cancel=False, now=None) -> dict:
     """Persist elapsed demo transitions and optional cancellation together."""
     from commerce_api.order_service import advance_simulated_order, cancel_order, OrderError
     with get_connection() as connection:
-        connection.execute("BEGIN IMMEDIATE")
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user_id,))
         row = connection.execute(
-            "SELECT data FROM orders WHERE order_id = ? AND user_id = ?",
+            "SELECT data FROM orders WHERE order_id = %s AND user_id = %s",
             (order_id, user_id),
         ).fetchone()
         if row is None:
@@ -1420,7 +1322,7 @@ def update_simulated_order(order_id: str, user_id: str, cancel=False, now=None) 
             if order.get("status_simulated"):
                 order["status_code"] = "CANCELLED"
         connection.execute(
-            "UPDATE orders SET status = ?, data = ? WHERE order_id = ? AND user_id = ?",
+            "UPDATE orders SET status = %s, data = %s WHERE order_id = %s AND user_id = %s",
             (order["status"], serialize(order), order_id, user_id),
         )
     return order

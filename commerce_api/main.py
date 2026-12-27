@@ -167,6 +167,16 @@ app.add_middleware(
 )
 
 
+@app.on_event("startup")
+def initialize_postgres():
+    database.initialize_database()
+
+
+@app.on_event("shutdown")
+def close_postgres():
+    database.close_pool()
+
+
 datasets = load_datasets()
 
 restaurants = datasets["restaurants"]
@@ -695,6 +705,7 @@ def get_user_profile(
 # ==========================================
 
 @app.post("/cart/create")
+@database.user_transactional
 def create_user_cart(
     request: CartUserRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -719,6 +730,7 @@ def create_user_cart(
 
 
 @app.post("/cart/add")
+@database.user_transactional
 def add_cart_item(
     request: AddToCartRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -805,6 +817,7 @@ def view_user_cart(
 # ==========================================
 
 @app.post("/cart/preview-change")
+@database.user_transactional
 def create_cart_change_preview(
     request: CartChangePreviewRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -1154,6 +1167,7 @@ def cancel_cart_change(
 # ==========================================
 
 @app.post("/cart/remove")
+@database.user_transactional
 def remove_cart_item(
     request: RemoveFromCartRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -1190,6 +1204,7 @@ def remove_cart_item(
 # ==========================================
 
 @app.post("/cart/clear")
+@database.user_transactional
 def clear_user_cart(
     request: CartUserRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -1209,6 +1224,7 @@ def clear_user_cart(
 # ==========================================
 
 @app.post("/orders/preview")
+@database.user_transactional
 def create_order_preview(
     request: PreviewOrderRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),
@@ -1319,6 +1335,7 @@ def confirm_order_preview(
 # ==========================================
 
 @app.post("/orders/place")
+@database.user_transactional
 def confirm_and_place_order(
     request: PlaceOrderRequest,
     authenticated_user_id: str = Depends(require_authenticated_user),

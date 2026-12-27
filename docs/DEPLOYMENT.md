@@ -11,7 +11,7 @@ Create two Render services from the same GitHub repository.
 | Twiggy backend | Web Service, Python | FastAPI on Render's public port, plus the MCP process on port 8001 inside the same service |
 | Twiggy frontend | Static Site | Vite build served as static files |
 
-The current MCP entry point binds to 127.0.0.1:8001. Genie connects to it using Streamable HTTP. Running the two Python processes together preserves that connection and their access to the same local application data. A separate Render service would not share loopback or the backend's disk.
+The current MCP entry point binds to 127.0.0.1:8001. Genie connects to it using Streamable HTTP. Running the two Python processes together preserves that connection. Both processes use the same PostgreSQL database through DATABASE_URL.
 
 Render forwards inbound traffic to one HTTP port per web service. With the setup below, the public URL serves FastAPI only. The MCP endpoint is available to Genie inside the service. Public access to /mcp for external MCP clients requires an additional application routing or service change. The current entry point does not expose it through the public FastAPI port.
 
@@ -25,26 +25,18 @@ Use Python 3.10 or newer. The checked-in Vite lockfile requires Node.js 20.19.x 
 
 The FastAPI application is `commerce_api.main:app`. Render supplies `PORT`. Uvicorn listens on `0.0.0.0` at that port.
 
-### Persistent disk
+### PostgreSQL and catalogue files
 
-SQLite is fixed in `commerce_api/database.py` at `data/twiggy.db` under the project root. There is no database-path environment variable in the current implementation. The JSON catalogue is loaded from `data/restaurants.json` and `data/dishes.json`, and evaluation intents are in `data/intents.json`.
+Set DATABASE_URL in the backend service's environment to the Neon PostgreSQL connection string. Both FastAPI and MCP inherit it from the startup process. The application no longer uses a local SQLite disk. Keep data/restaurants.json, data/dishes.json and data/intents.json in the repository and available at runtime.
 
-Attach a Render Persistent Disk to the backend web service. A disk requires an eligible paid instance type. For a project at the repository root, use this mount path:
-
-```text
-/opt/render/project/src/data
-```
-
-If the project is nested, include its relative directory before `/data`. The mount must match the actual project path on Render.
-
-The disk mount hides the source directory at runtime. The build command below stages the three JSON files outside the mount. The start command copies the versioned JSON files back into the mounted data directory. It leaves `twiggy.db` intact. Keep the staged files in the build output, and do not put a local database in GitHub.
+Before starting the new application against an existing installation, complete the data transfer described below. The API initializes the PostgreSQL schema at startup, but it does not automatically copy SQLite records.
 
 ### Build command
 
 Run from the project root.
 
 ```bash
-mkdir -p .catalogue-seed && cp data/restaurants.json data/dishes.json data/intents.json .catalogue-seed/ && pip install -r requirements.txt
+pip install -r requirements.txt
 ```
 
 ### Start command
@@ -55,7 +47,7 @@ Set the backend Start Command to:
 bash scripts/start-render.sh
 ```
 
-The script copies the staged JSON files into the mounted data directory, exports the internal URLs, and starts MCP and Uvicorn. Uvicorn uses Render's PORT on 0.0.0.0. MCP uses its configured 127.0.0.1:8001 binding. If either process exits, the script stops the other and exits. On termination it also waits for both children. Keep PORT distinct from 8001.
+The script exports the internal URLs and starts MCP and Uvicorn. The inherited DATABASE_URL is used by both processes. Uvicorn uses Render's PORT on 0.0.0.0. MCP uses its configured 127.0.0.1:8001 binding. If either process exits, the script stops the other and exits. On termination it also waits for both children. Keep PORT distinct from 8001.
 
 
 Set the web service health check path to `/health`. The route reports API health, catalogue counts and database connectivity. It does not check the MCP process directly. Check backend logs and a chat request after startup.
@@ -92,6 +84,33 @@ Set `VITE_API_BASE_URL` to the deployed backend's HTTPS origin, for example `htt
 
 The current API accepts only `http://localhost:5173` and `http://127.0.0.1:5173` as browser origins. A deployed Render Static Site has a different origin. The backend must be updated to accept that exact deployed frontend origin before browser requests can work. There is no existing environment variable for this setting. The API and frontend URLs alone do not resolve this blocker.
 
+## Transfer an existing SQLite installation
+
+Stop application writes before the final transfer and keep them stopped until the new deployment is ready. The transfer is intended for an empty PostgreSQL destination.
+
+From the project root, inspect the source counts without contacting PostgreSQL.
+
+```powershell
+.\venv\Scripts\python.exe -B scripts\migrate_sqlite_to_postgres.py
+```
+
+After configuring DATABASE_URL locally, create a new SQLite backup and transfer the snapshot.
+
+```powershell
+.\venv\Scripts\python.exe -B scripts\migrate_sqlite_to_postgres.py --apply
+```
+
+The script reads data/twiggy.db without changing its records, writes an exclusive backup under backups/, and copies all nine tables in one PostgreSQL transaction. It verifies the copied rows before committing and refuses a nonempty destination. Use --source and --backup to select different paths. Keep the backup and original database until the new system is verified. A failed transfer may leave the backup in place.
+
+For local integration tests and evaluations, configure TEST_DATABASE_URL to a separate PostgreSQL test database. The test helper creates and removes a temporary schema in that database. Never point tests at a database containing production data.
+
+```powershell
+.\venv\Scripts\python.exe -m pytest tests/test_postgres_persistence.py tests/test_postgres_migration.py -p no:cacheprovider -q
+.\venv\Scripts\python.exe evals/run_intents.py --output evals/local-results.json
+```
+
+The evaluation uses local MCP processes and disables paid model fallback.
+
 ## GitHub to Render
 
 1. In the project root, check the files to be committed with `git status`. Ensure the local `.env`, SQLite database and local virtual environment are not included. The supplied `.gitignore` excludes `.env` and `data/twiggy.db`.
@@ -110,7 +129,7 @@ git push -u origin HEAD
 Review the staged file list before committing. The virtual environment and generated build files should also be excluded from the repository.
 
 3. In Render, choose **New > Web Service**, connect GitHub and select the repository and branch.
-4. Set the backend root directory, Python build and start commands, and `/health` health check as described above. Attach the persistent disk and enter the backend environment settings.
+4. Set the backend root directory, Python build and start commands, and `/health` health check as described above. Enter the backend environment settings, including DATABASE_URL.
 5. Deploy the backend. Check the deploy logs and open `https://YOUR-BACKEND.onrender.com/health`. Confirm the catalogue counts and database connectivity.
 6. Create **New > Static Site** from the same repository. Set its root directory, build command, publish directory and `VITE_API_BASE_URL`. Deploy it and copy its URL.
 7. Resolve the browser-origin requirement above and redeploy the backend. Open the frontend and use a synthetic account for the checks below.
@@ -125,13 +144,12 @@ Use the deployed frontend and a test account. Do not place an order during verif
 - Ask Genie a chat question and check the tool activity. Model-dependent chat may call Groq.
 - Add a test item, view the cart and check its total.
 - Prepare an order preview and check the address. Cancel or dismiss the preview without confirming or placing an order.
-- After a restart, verify that the test profile and cart persist.
+- After a restart, verify that the test profile and cart persist in PostgreSQL.
 
 ## Render references
 
 - [FastAPI deployment](https://render.com/docs/deploy-fastapi)
 - [Web services and port binding](https://render.com/docs/web-services)
-- [Persistent disks and mount paths](https://render.com/docs/disks)
 - [Static Sites](https://render.com/docs/static-sites)
 - [Environment variables](https://render.com/docs/configure-environment-variables)
 

@@ -15,7 +15,7 @@ RESTAURANTS_FILE = DATA_DIR / "restaurants.json"
 DISHES_FILE = DATA_DIR / "dishes.json"
 INTENTS_FILE = DATA_DIR / "intents.json"
 
-DATABASE_FILE = DATA_DIR / "twiggy.db"
+
 
 
 # ==========================================
@@ -65,3 +65,6 @@ MCP_API_SECRET = os.getenv(
 ACCESS_TOKEN_EXPIRE_HOURS = int(
     os.getenv("ACCESS_TOKEN_EXPIRE_HOURS", "168")
 )
+
+# PostgreSQL connection string, loaded after the local environment file.
+DATABASE_URL = os.getenv("DATABASE_URL", "")

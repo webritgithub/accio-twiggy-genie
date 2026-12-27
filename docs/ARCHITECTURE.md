@@ -2,7 +2,7 @@
 
 ## Components
 
-The React application calls the FastAPI commerce service. The `/chat` route invokes Genie, which connects to the MCP server over Streamable HTTP. MCP tools call the commerce endpoints on the same FastAPI service. The commerce service reads the supplied JSON catalogue and persists application data in SQLite.
+The React application calls the FastAPI commerce service. The `/chat` route invokes Genie, which connects to the MCP server over Streamable HTTP. MCP tools call the commerce endpoints on the same FastAPI service. The commerce service reads the supplied JSON catalogue and persists application data in PostgreSQL.
 
 ```mermaid
 flowchart LR
@@ -11,7 +11,7 @@ flowchart LR
     Genie -->|Streamable HTTP /mcp| MCP[MCP server]
     MCP -->|Commerce requests| API[FastAPI commerce endpoints]
     UI -->|Account and checkout requests| API
-    API --> DB[(SQLite)]
+    API --> DB[(PostgreSQL)]
     API --> Data[JSON restaurant and dish catalogue]
     Genie -->|Model-dependent requests| Model[Groq]
 ```
@@ -45,7 +45,7 @@ sequenceDiagram
 
 ## Data
 
-SQLite stores `auth_users`, `auth_tokens`, `profiles`, `carts`, `conversations`, `messages`, `previews`, `orders` and `cart_change_previews`. Profiles, carts, conversations, previews and orders are associated with individual users.
+PostgreSQL stores `auth_users`, `auth_tokens`, `profiles`, `carts`, `conversations`, `messages`, `previews`, `orders` and `cart_change_previews`. Profiles, carts, conversations, previews and orders are associated with individual users.
 
 The restaurant and dish catalogue is loaded from `data/restaurants.json` and `data/dishes.json`. The order simulator advances recorded status as orders are tracked.
 

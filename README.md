@@ -19,7 +19,7 @@ The prototype has limitations. See the [submission checklist](docs/SUBMISSION_CH
 
 ## Stack
 
-Python, FastAPI, SQLite, the MCP Python SDK, React and Vite. Groq handles model-dependent requests in the chat agent.
+Python, FastAPI, PostgreSQL, the MCP Python SDK, React and Vite. Groq handles model-dependent requests in the chat agent.
 
 ## Application Screenshots
 
@@ -135,13 +135,15 @@ Set-Location ..
 
 The repository also contains a broader pytest suite. Some tests may require local services or configuration. Review test prerequisites before running it against a database containing data you want to retain.
 
-The local evaluation runner uses synthetic users and a temporary database. It disables paid model fallback and writes results to the specified path.
+The local evaluation runner uses synthetic users in a temporary PostgreSQL schema. Set TEST_DATABASE_URL to a separate test database before running it. It disables paid model fallback and writes results to the specified path.
 
 ```powershell
 .\venv\Scripts\python.exe evals/run_intents.py --output evals/results.json
 ```
 
 The checked-in [evaluation report](evals/results.json) records 36 successes out of 39 evaluated intents, zero recorded constraint violations and zero paid model calls. One adversarial intent is excluded. These results do not establish full compliance or live-model performance.
+
+For an existing SQLite installation, follow the [data transfer instructions](docs/DEPLOYMENT.md#transfer-an-existing-sqlite-installation) before starting the PostgreSQL-backed application.
 
 ## Deployment
 

@@ -19,3 +19,6 @@ frontend/dist-ssr/
 *.db-shm
 *.sqlite
 *.sqlite3
+
+# Local migration backups (may contain application data)
+backups/
