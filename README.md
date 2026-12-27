@@ -21,6 +21,25 @@ The prototype has limitations. See the [submission checklist](docs/SUBMISSION_CH
 
 Python, FastAPI, SQLite, the MCP Python SDK, React and Vite. Groq handles model-dependent requests in the chat agent.
 
+## Application Screenshots
+
+### Restaurant Discovery
+<img width="944" height="436" alt="image" src="https://github.com/user-attachments/assets/998c3358-1fe1-47ec-b159-64d4d237b938" />
+
+
+### Cart
+![Cart](screenshots/04-cart.png)
+
+### Checkout Preview
+![Checkout Preview](screenshots/05-checkout-preview.png)
+
+### Order Confirmation
+<img width="958" height="437" alt="twiggyss1" src="https://github.com/user-attachments/assets/d377d3e8-d2de-4dd8-baf1-fa5ce3280915" />
+
+
+### Order Tracking
+![Order Tracking](screenshots/07-order-tracking.png)
+
 ## Local setup
 
 Run these PowerShell commands from the repository root.
