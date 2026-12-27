@@ -145,5 +145,15 @@ The checked-in [evaluation report](evals/results.json) records 36 successes out 
 
 ## Deployment
 
-Frontend URL: pending deployment. API and MCP URLs: pending deployment. See the [deployment notes](docs/DEPLOYMENT.md) and [architecture](docs/ARCHITECTURE.md).
+**Frontend:** [Accio Twiggy Genie](https://accio-twiggy-frontend.onrender.com)
+
+**Backend API:** https://accio-twiggy-genie.onrender.com
+
+**API Documentation:** [Swagger UI](https://accio-twiggy-genie.onrender.com/docs)
+
+**Health Check:** [Backend Health](https://accio-twiggy-genie.onrender.com/health)
+
+The FastAPI backend and MCP server are deployed together on Render. The MCP server uses Streamable HTTP at `/mcp`.
+
+See the [deployment notes](docs/DEPLOYMENT.md) and [architecture](docs/ARCHITECTURE.md).
 
