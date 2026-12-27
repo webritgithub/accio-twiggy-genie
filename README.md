@@ -21,9 +21,25 @@ The application uses Neon PostgreSQL for persistent storage.
 - Cart operations and reviewable cart changes.
 - Order previews, confirmation, cancellation and simulated tracking.
 - Grounded chat follow-ups and visible tool activity.
+- Preserved conversation history and user-specific preferences.
 - Local evaluation runner using supplied intents.
 
-The prototype has limitations. See the [Submission Checklist](docs/SUBMISSION_CHECKLIST.md) for verified results and remaining gaps.
+### Feature Status
+
+| Feature | Status |
+|---|---|
+| Accounts and user profiles | Implemented |
+| Restaurant and menu discovery | Implemented |
+| Cart and checkout | Implemented |
+| Order placement and cancellation | Implemented |
+| MCP commerce tools | Implemented |
+| AI chat and conversation history | Implemented |
+| Saved food preferences | Implemented |
+| Order tracking and simulated status progression | Implemented |
+| Automatic SSE/WebSocket order updates in chat (G3) | Partially implemented |
+| Bonus feature | Not implemented |
+
+See the [Submission Checklist](docs/SUBMISSION_CHECKLIST.md) for implementation details and evaluation evidence.
 
 ## Technology Stack
 
@@ -76,7 +92,7 @@ Shows user-specific preferences, including dietary restrictions, allergens, deli
 
 ### Checkout Preview
 
-<img width="959" height="435" alt="Checkout Preview" src="https://github.com/user-attachments/assets/ad5b0a53-1fe6-4638-9aa8-33f2cd82df96" />
+<img width="959" height="435" alt="Checkout Preview" src="https://github.com/user-attachments/assets/df96feb4-2a71-4773-8aa8-33f2cd82df96" />
 
 ### Order Confirmation
 
@@ -87,6 +103,20 @@ Shows successful placement of a simulated order after the user reviews and confi
 ### Order Tracking
 
 <img width="959" height="440" alt="Order Tracking" src="https://github.com/user-attachments/assets/244266e6-c9d3-40d9-97a3-4fe22fe4e48e" />
+
+## Demo Login
+
+A dedicated demo account is available for evaluators to explore the deployed application.
+
+| Field | Value |
+|---|---|
+| Application URL | https://accio-twiggy-frontend.onrender.com |
+| Username | `twiggy_test01` |
+| Password | `TwiggyTest@2026` |
+
+Use this account to explore restaurant discovery, food preferences, conversation history, cart operations and order workflows.
+
+These credentials are intended exclusively for the Twiggy Genie demo account.
 
 ## Local Setup
 
@@ -273,6 +303,20 @@ The checked-in [evaluation report](evals/results.json) records:
 
 These results do not establish full compliance or live-model performance.
 
+## AI Usage Log
+
+AI tools were used as development assistance during the project.
+
+| Area | AI usage |
+|---|---|
+| Development assistance | Used AI assistance for planning, implementation discussions, debugging and code review. |
+| Documentation | Used AI assistance to organize and refine project documentation. |
+| AI agent | Integrated the Groq API to power the Genie conversational assistant. |
+| Tool grounding | Genie uses commerce API and MCP tool results to ground restaurant, menu and ordering responses. |
+| Evaluation | Used a deterministic intent evaluation runner to assess agent and tool behavior. |
+
+AI assistance supported development, while the project implementation, integration, testing and final decisions were reviewed by the developer.
+
 ## Deployment
 
 **Frontend:** [Accio Twiggy Genie](https://accio-twiggy-frontend.onrender.com)
@@ -301,4 +345,3 @@ For deployment configuration, environment variables and migration instructions, 
 - [Architecture Documentation](docs/ARCHITECTURE.md)
 - [Deployment Documentation](docs/DEPLOYMENT.md)
 - [Submission Checklist](docs/SUBMISSION_CHECKLIST.md)
-
