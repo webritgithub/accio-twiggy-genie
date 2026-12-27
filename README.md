@@ -51,6 +51,7 @@ Shows user-specific preferences, including dietary restrictions, allergens, deli
     </td>
   </tr>
 </table>
+
 ### Checkout Preview
 <img width="959" height="435" alt="image" src="https://github.com/user-attachments/assets/ad5b0a53-1fe6-4638-9aa8-33f2cd82df96" />
 
