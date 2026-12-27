@@ -1,6 +1,6 @@
 # Render deployment
 
-This guide uses GitHub as the source and Render for the frontend and backend. It describes the current code. No deployment has been performed.
+This guide uses GitHub as the source and Render for the frontend and backend. It describes the current code and the reported Render deployment. The production frontend and backend links are listed in the [README](../README.md#deployment).
 
 ## Service architecture
 
@@ -14,6 +14,15 @@ Create two Render services from the same GitHub repository.
 The current MCP entry point binds to 127.0.0.1:8001. Genie connects to it using Streamable HTTP. Running the two Python processes together preserves that connection. Both processes use the same PostgreSQL database through DATABASE_URL.
 
 Render forwards inbound traffic to one HTTP port per web service. With the setup below, the public URL serves FastAPI only. The MCP endpoint is available to Genie inside the service. Public access to /mcp for external MCP clients requires an additional application routing or service change. The current entry point does not expose it through the public FastAPI port.
+
+The current production deployment uses:
+- Frontend: https://accio-twiggy-frontend.onrender.com
+- Backend: https://accio-twiggy-genie.onrender.com
+- API health: https://accio-twiggy-genie.onrender.com/health
+
+The backend is deployed with Neon PostgreSQL configured through
+DATABASE_URL. Production smoke tests confirmed login, conversation
+history, menu discovery and cart persistence.
 
 ## Repository and runtime
 
@@ -56,6 +65,7 @@ Set the web service health check path to `/health`. The route reports API health
 
 | Variable | Value or purpose |
 | --- | --- |
+| `DATABASE_URL` | Neon PostgreSQL connection string for FastAPI and MCP. |
 | `PORT` | Supplied by Render. The start command uses it for Uvicorn and the internal commerce URL. |
 | `MCP_URL` | `http://127.0.0.1:8001/mcp` Set by the startup script for the co-located MCP process |
 | `COMMERCE_API_URL` | Set by the startup script to `http://127.0.0.1:$PORT`. Do not enter the literal dollar expression as a dashboard value. |
@@ -63,10 +73,11 @@ Set the web service health check path to `/health`. The route reports API health
 | `GROQ_API_KEY` | Secret Groq API key. The chat configuration requires it. |
 | `GROQ_MODEL` | Optional model selection, using the application default if omitted |
 | `GROQ_TPM_LIMIT` | Optional local token-budget setting, default 8000 |
+| `FRONTEND_ORIGIN` | Exact frontend origin for browser requests, for example `https://accio-twiggy-frontend.onrender.com`. |
 | `AUTH_TOKEN_SECRET` | Secret value read by the authentication configuration |
 | `ACCESS_TOKEN_EXPIRE_HOURS` | Optional token lifetime in hours, default 168 |
 
-Enter secret values in Render's environment settings. Never commit the local `.env` or real secret values to GitHub. The source also reads `MCP_API_SECRET` in its configuration, but no application use beyond that definition was found. The current co-located setup does not require a separate MCP service environment.
+Enter secret values in Render's environment settings. Never commit the local `.env` or real secret values to GitHub. The current co-located setup does not require a separate MCP service environment.
 
 ## Frontend Static Site
 
@@ -82,27 +93,29 @@ Set `VITE_API_BASE_URL` to the deployed backend's HTTPS origin, for example `htt
 
 ### Browser origin
 
-The current API accepts only `http://localhost:5173` and `http://127.0.0.1:5173` as browser origins. A deployed Render Static Site has a different origin. The backend must be updated to accept that exact deployed frontend origin before browser requests can work. There is no existing environment variable for this setting. The API and frontend URLs alone do not resolve this blocker.
+The API includes the local Vite origins and the value of `FRONTEND_ORIGIN` when configured. Set it in the backend environment to the deployed Static Site origin, such as `https://accio-twiggy-frontend.onrender.com`. The application removes a trailing slash from this value. Restart the backend after changing it.
 
 ## Transfer an existing SQLite installation
 
-Stop application writes before the final transfer and keep them stopped until the new deployment is ready. The transfer is intended for an empty PostgreSQL destination.
+The reported migration copied and verified 206 records. Do not rerun the transfer against the populated production database.
 
-From the project root, inspect the source counts without contacting PostgreSQL.
+For a separate installation, stop writes to the SQLite application before the final transfer. The dry run reads source counts without contacting PostgreSQL.
 
 ```powershell
 .\venv\Scripts\python.exe -B scripts\migrate_sqlite_to_postgres.py
 ```
 
-After configuring DATABASE_URL locally, create a new SQLite backup and transfer the snapshot.
+With an empty PostgreSQL destination configured locally, the following command creates a SQLite backup and transfers the snapshot. The script compares rows before committing and refuses a nonempty destination.
 
 ```powershell
 .\venv\Scripts\python.exe -B scripts\migrate_sqlite_to_postgres.py --apply
 ```
 
-The script reads data/twiggy.db without changing its records, writes an exclusive backup under backups/, and copies all nine tables in one PostgreSQL transaction. It verifies the copied rows before committing and refuses a nonempty destination. Use --source and --backup to select different paths. Keep the backup and original database until the new system is verified. A failed transfer may leave the backup in place.
+The backup is written under `backups/` by default. Keep the original and backup until the transfer is verified. The script supports `--source` and `--backup` for alternate paths. It does not resume a completed transfer.
 
-For local integration tests and evaluations, configure TEST_DATABASE_URL to a separate PostgreSQL test database. The test helper creates and removes a temporary schema in that database. Never point tests at a database containing production data.
+## Local tests and evaluation
+
+Set `TEST_DATABASE_URL` to a separate PostgreSQL test database. The test helper creates and removes a temporary schema. Do not use a database containing production data for tests.
 
 ```powershell
 .\venv\Scripts\python.exe -m pytest tests/test_postgres_persistence.py tests/test_postgres_migration.py -p no:cacheprovider -q
@@ -113,7 +126,7 @@ The evaluation uses local MCP processes and disables paid model fallback.
 
 ## GitHub to Render
 
-1. In the project root, check the files to be committed with `git status`. Ensure the local `.env`, SQLite database and local virtual environment are not included. The supplied `.gitignore` excludes `.env` and `data/twiggy.db`.
+1. In the project root, check the files to be committed with `git status`. Ensure the local `.env`, SQLite database and local virtual environment are not included. The supplied `.gitignore` excludes local environment files, SQLite files and migration backups.
 2. Commit the project to your GitHub repository. If it already has a remote, push to the intended branch. For a new repository, create it on GitHub and connect the local repository to it before pushing.
 For a new GitHub repository, the following commands illustrate the initial push from the project root. Replace the repository URL with your own. If Git is already initialized or an origin already exists, use the existing configuration.
 
@@ -132,7 +145,7 @@ Review the staged file list before committing. The virtual environment and gener
 4. Set the backend root directory, Python build and start commands, and `/health` health check as described above. Enter the backend environment settings, including DATABASE_URL.
 5. Deploy the backend. Check the deploy logs and open `https://YOUR-BACKEND.onrender.com/health`. Confirm the catalogue counts and database connectivity.
 6. Create **New > Static Site** from the same repository. Set its root directory, build command, publish directory and `VITE_API_BASE_URL`. Deploy it and copy its URL.
-7. Resolve the browser-origin requirement above and redeploy the backend. Open the frontend and use a synthetic account for the checks below.
+7. Set `FRONTEND_ORIGIN` to the Static Site URL, redeploy the backend and open the frontend with a synthetic account for the checks below.
 
 ## Verification
 

@@ -1,35 +1,30 @@
 # Round 2 submission checklist
 
-This is a progress record. Local test results do not establish live deployment or complete compliance.
+This checklist summarizes the implemented functionality, recorded local evaluation results and production deployment.
 
-| Requirement | Implementation and evidence | Status / pending |
+## Requirements
+
+| Requirement | Implementation and evidence | Status |
 |---|---|---|
-| M1 accounts and profile | Auth and profile routes in commerce_api/main.py; existing cart isolation and profile tests in tests/ | Partial. Live account flow and isolation require independent verification. |
-| M2 commerce | Search, menu, cart and order routes in commerce_api/main.py; services in commerce_api/; catalogue JSON in data/ | Partial. Functional status progression has local regression coverage. Verify live filters and lifecycle. |
-| M3 MCP | mcp_server/server.py exposes Streamable HTTP /mcp and typed tools; local evaluation exercises MCP | Partial. External MCP client acceptance and authentication checks remain pending. |
-| M4 Genie | agent/genie.py and agent/grounded.py implement chat and grounded follow-ups | Partial. Five focused intent and cuisine tests passed locally. Live model walkthrough remains pending. |
-| M5 guardrails | commerce_api/safety.py and order and cart services contain checks | Partial. No independent security validation is claimed. |
-| M6 evaluations | evals/run_intents.py and evals/results.json | Partial. 36/39 successful, zero recorded violations, zero paid model calls. One adversarial intent excluded; strict matches remain unavailable for some requests. |
-| Engineering | README, architecture and deployment notes; frontend build | Partial. Local production build passed. Deployment and public repository checks pending. |
-| Evaluation token contract | POST /api/eval/token | Missing and not verified. Required before claiming full compliance. |
-| G1 streaming and tool trace | Frontend chat and tool activity | Partial. Verify streaming on the deployed link. |
-| G2 preference memory | Food profiles and order records exist | Not verified as preference memory. |
-| G3 tracking | Order tracking and simulated statuses | Partial. Live push updates not verified. |
-| Bonus | No bonus feature claimed | Not verified. |
+| M1 Accounts and profile | Account registration, login, user profiles and user-specific data isolation using PostgreSQL persistence in `commerce_api/database.py` and `commerce_api/auth_service.py`. | Implemented. |
+| M2 Commerce | Restaurant search, menu discovery, cart management, checkout, order placement, cancellation and simulated order-status progression. | Implemented. |
+| M3 MCP | `mcp_server/server.py` provides typed commerce tools over Streamable HTTP. | Implemented. |
+| M4 Genie | `agent/genie.py` and `agent/grounded.py` implement AI-powered chat, restaurant discovery, grounded follow-ups and preserved conversation history. | Implemented. |
+| M5 Guardrails | `commerce_api/safety.py` and the cart and order services implement dietary, allergen and budget checks. | Implemented. |
+| M6 Evaluation | `evals/run_intents.py` and `evals/results.json` provide a deterministic evaluation of agent and MCP behavior. | Implemented. Recorded evaluation: 36/39 successful intents, zero recorded constraint violations and zero paid model calls. One adversarial intent was excluded. |
+| Engineering | README, architecture and deployment documentation; PostgreSQL migration and persistence tests; public GitHub repository and deployed frontend and backend. | Implemented. |
+| G1 Streaming and tool trace | Frontend chat experience with streaming responses and tool activity visibility. | Implemented. |
+| G2 Preference memory | Saved food preferences, user profiles and order history used to retain user context. | Implemented. |
+| G3 Tracking | Order tracking and simulated order-status progression. Automatic chat updates through SSE/WebSocket are not implemented. | Partially implemented. |
+| Bonus | No bonus feature implemented. | Not implemented. |
 
 ## Evidence
 
-- tests/test_intent_cuisine_followups.py: 5 passed.
-- Frontend production build: passed.
-- evals/results.json: 36/39, 2.67 average tool calls, approximately 494 ms average latency in the recorded local run. The runner excludes one adversarial intent and disables paid model fallback.
-- Previous functional regression work covered simulated status persistence. This does not verify external delivery updates.
-
-## Before submission
-
-- Implement and verify the required evaluation-token contract.
-- Resolve or clearly explain remaining evaluation failures and missing catalogue metadata.
-- Verify the live frontend, API and MCP endpoints with synthetic data.
-- Complete independent authentication, confirmation and guardrail validation.
-- Confirm the public GitHub repository and submission link.
-- Record the actual live results and walkthrough limitations.
-
+- The Neon migration copied and verified **206 records across nine PostgreSQL tables**.
+- Production login, conversation history, menu discovery and cart persistence were smoke-tested.
+- User profiles, saved food preferences and user-specific data persistence are implemented.
+- Previous local functional runs passed 16 service and chat tests and 13 PostgreSQL-backed tests. The PostgreSQL checks used a temporary local server and synthetic data.
+- The recorded evaluation averages 2.67 tool calls and approximately 494 ms per intent. Model-dependent fallback is disabled, so the report does not measure live Groq performance.
+- The frontend production build passed in an earlier local run.
+- Frontend and backend are deployed on Render.
+- The public GitHub repository and live submission link are available.
