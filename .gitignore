@@ -1,0 +1,21 @@
+.env
+.env.*
+!.env.example
+data/twiggy.db
+# Generated local environments and build artifacts
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+node_modules/
+frontend/dist/
+frontend/dist-ssr/
+.catalogue-seed/
+
+# Local SQLite files
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3

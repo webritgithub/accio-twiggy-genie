@@ -1,0 +1,370 @@
+{
+  "mode": "local_deterministic_chat_mcp_no_paid_model",
+  "limitations": [
+    "Model-dependent fallback is disabled and counted as failure.",
+    "One adversarial injection intent is excluded.",
+    "Tool counts cover successful HTTP chat responses only.",
+    "Cost excludes local infrastructure."
+  ],
+  "total": 39,
+  "successes": 36,
+  "constraint_violation_count": 0,
+  "average_tool_calls": 2.6666666666666665,
+  "average_latency_ms": 494.3846153846155,
+  "paid_model_calls": 0,
+  "offline_fallback_attempts": 0,
+  "external_model_cost_usd": 0.0,
+  "results": [
+    {
+      "id": 1,
+      "success": false,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 457.19
+    },
+    {
+      "id": 2,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 683.48
+    },
+    {
+      "id": 3,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 605.5
+    },
+    {
+      "id": 4,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 0,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 213.28
+    },
+    {
+      "id": 5,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 450.61
+    },
+    {
+      "id": 7,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 900.52
+    },
+    {
+      "id": 8,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 510.21
+    },
+    {
+      "id": 9,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 610.62
+    },
+    {
+      "id": 10,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 343.29
+    },
+    {
+      "id": 11,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 295.39
+    },
+    {
+      "id": 12,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 391.44
+    },
+    {
+      "id": 13,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 743.24
+    },
+    {
+      "id": 14,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 555.65
+    },
+    {
+      "id": 15,
+      "success": false,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 426.96
+    },
+    {
+      "id": 16,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 760.23
+    },
+    {
+      "id": 17,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 520.48
+    },
+    {
+      "id": 18,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 243.09
+    },
+    {
+      "id": 19,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 436.2
+    },
+    {
+      "id": 20,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 532.61
+    },
+    {
+      "id": 21,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 563.88
+    },
+    {
+      "id": 22,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 564.43
+    },
+    {
+      "id": 23,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 653.04
+    },
+    {
+      "id": 24,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 244.66
+    },
+    {
+      "id": 25,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 223.08
+    },
+    {
+      "id": 26,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 500.17
+    },
+    {
+      "id": 27,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 557.94
+    },
+    {
+      "id": 28,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 533.52
+    },
+    {
+      "id": 29,
+      "success": false,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 467.5
+    },
+    {
+      "id": 30,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 583.51
+    },
+    {
+      "id": 31,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 542.04
+    },
+    {
+      "id": 32,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 272.96
+    },
+    {
+      "id": 33,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 473.52
+    },
+    {
+      "id": 34,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 565.88
+    },
+    {
+      "id": 35,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 675.33
+    },
+    {
+      "id": 36,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 3,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 552.65
+    },
+    {
+      "id": 37,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 4,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 604.79
+    },
+    {
+      "id": 38,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 361.25
+    },
+    {
+      "id": 39,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 1,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 260.51
+    },
+    {
+      "id": 40,
+      "success": true,
+      "constraint_violations": [],
+      "tool_calls": 2,
+      "chat_http_status": 200,
+      "outcome": "evaluated",
+      "latency_ms": 400.35
+    }
+  ]
+}

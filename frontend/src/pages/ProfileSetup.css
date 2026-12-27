@@ -1,0 +1,376 @@
+
+/* =====================================
+   PROFILE PAGE
+===================================== */
+
+.profile-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background:
+    radial-gradient(
+      circle at 15% 20%,
+      rgba(245, 166, 35, 0.09),
+      transparent 35%
+    ),
+    #101525;
+  color: #f8f9fc;
+}
+
+.profile-layout {
+  width: 100%;
+  max-width: 920px;
+  display: grid;
+  grid-template-columns: 0.9fr 1.1fr;
+  margin: 0 auto;
+  overflow: hidden;
+  border: 1px solid #30394d;
+  border-radius: 18px;
+  background: #171e31;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.2);
+}
+
+/* =====================================
+   LEFT SECTION
+===================================== */
+
+.profile-hero {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 30px 28px;
+  background:
+    radial-gradient(
+      circle at 10% 90%,
+      rgba(245, 166, 35, 0.11),
+      transparent 40%
+    ),
+    #171e31;
+}
+
+.profile-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+  font-weight: 750;
+  letter-spacing: -0.5px;
+}
+
+.profile-brand-icon {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 11px;
+  background: #f5a623;
+  color: #171e31;
+}
+
+.profile-heading {
+  margin: 25px 0;
+}
+
+.profile-welcome-icon {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 20px;
+  border-radius: 14px;
+  background: #342b1d;
+  color: #f5a623;
+}
+
+.profile-eyebrow {
+  margin-bottom: 13px;
+  color: #e7a63d;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.profile-heading h1 {
+  margin: 0 0 16px;
+  font-size: clamp(30px, 3vw, 40px);
+  line-height: 1.2;
+  letter-spacing: -1.5px;
+}
+
+.profile-heading h1 span {
+  color: #f5a623;
+}
+
+.profile-description {
+  max-width: 330px;
+  margin: 0;
+  color: #a0aabd;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
+.profile-hero-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #8995aa;
+  font-size: 11px;
+}
+
+.profile-hero-footer svg {
+  color: #f5a623;
+}
+
+/* =====================================
+   RIGHT SECTION
+===================================== */
+
+.profile-form-panel {
+  padding: 27px 32px;
+  border-left: 1px solid #30394d;
+  background: #131a2b;
+}
+
+.profile-form-header {
+  margin-bottom: 20px;
+}
+
+.profile-form-eyebrow {
+  margin-bottom: 7px;
+  color: #e7a63d;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 1.6px;
+}
+
+.profile-form-header h2 {
+  margin: 0 0 7px;
+  font-size: 24px;
+  letter-spacing: -0.7px;
+}
+
+.profile-form-header > p:last-child {
+  margin: 0;
+  color: #929caf;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-form {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.profile-field {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.profile-field label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #dce1eb;
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.profile-field label svg {
+  color: #f5a623;
+  width: 15px;
+  height: 15px;
+}
+
+.profile-field input,
+.profile-field select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #30394d;
+  border-radius: 8px;
+  outline: none;
+  background: #191f31;
+  color: #fff;
+  font: inherit;
+  font-size: 12px;
+}
+
+.profile-field input::placeholder {
+  color: #737e94;
+}
+
+.profile-field select {
+  color: #dce1eb;
+  cursor: pointer;
+}
+
+.profile-field input:focus,
+.profile-field select:focus {
+  border-color: #f5a623;
+}
+
+.profile-hint {
+  color: #929caf;
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.budget-input {
+  position: relative;
+}
+
+.budget-input > span {
+  position: absolute;
+  top: 50%;
+  left: 13px;
+  transform: translateY(-50%);
+  color: #f5a623;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.budget-input input {
+  padding-left: 30px;
+}
+
+.profile-submit {
+  min-height: 43px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 3px;
+  border: none;
+  border-radius: 8px;
+  background: #f5a623;
+  color: #171e31;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.2s;
+}
+
+.profile-submit:hover:not(:disabled) {
+  background: #ffbd50;
+  transform: translateY(-1px);
+}
+
+.profile-submit:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.profile-error {
+  padding: 10px;
+  border: 1px solid #773b46;
+  border-radius: 8px;
+  background: #351f2a;
+  color: #ffb6bd;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.profile-footer {
+  margin-top: 13px;
+  color: #77839a;
+  text-align: center;
+  font-size: 10px;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 850px) {
+  .profile-page {
+    padding: 20px 16px;
+  }
+
+  .profile-layout {
+    grid-template-columns: 1fr;
+    max-width: 570px;
+  }
+
+  .profile-hero {
+    padding: 28px;
+  }
+
+  .profile-heading {
+    margin: 25px 0;
+  }
+
+  .profile-hero-footer {
+    display: none;
+  }
+
+  .profile-form-panel {
+    padding: 28px;
+    border-top: 1px solid #30394d;
+    border-left: none;
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 480px) {
+  .profile-page {
+    padding: 10px;
+  }
+
+  .profile-layout {
+    border-radius: 14px;
+  }
+
+  .profile-hero {
+    padding: 24px 20px;
+  }
+
+  .profile-heading h1 {
+    font-size: 34px;
+  }
+
+  .profile-form-panel {
+    padding: 24px 20px;
+  }
+}
+
+/* =====================================
+   DELIVERY ADDRESS TEXTAREA
+===================================== */
+
+.profile-field textarea {
+  width: 100%;
+  min-height: 90px;
+  padding: 12px;
+  border: 1px solid #30394d;
+  border-radius: 8px;
+  outline: none;
+  background: #191f31;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  resize: vertical;
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.profile-field textarea::placeholder {
+  color: #737e94;
+}
+
+.profile-field textarea:focus {
+  border-color: #f5a623;
+  box-shadow: 0 0 0 2px rgba(245, 166, 35, 0.12);
+}
+
+.profile-field textarea:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
